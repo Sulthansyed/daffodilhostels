@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Daffodils Hostel Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#1a559e",
+          "background-light": "#f6f7f8",
+        },
+        fontFamily: { "display": ["Inter", "sans-serif"] },
+        borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+      },
+    },
+  }
+</script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+  /* Page system */
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; height: 100%; }
+
+  /* Nav active state */
+  .nav-link { color: #64748b; transition: background 0.15s, color 0.15s; }
+  .nav-link:hover { background-color: #f8fafc; }
+  .nav-link.active-nav { background-color: rgba(26,85,158,0.1); color: #1a559e; font-weight: 600; }
+
+  /* Slide panel */
+  .slide-panel { transform: translateX(100%); transition: transform 0.28s cubic-bezier(.4,0,.2,1); }
+  .slide-panel.open { transform: translateX(0); }
+  .panel-overlay { opacity: 0; pointer-events: none; transition: opacity 0.28s; }
+  .panel-overlay.open { opacity: 1; pointer-events: all; }
+
+  /* Toggle switch */
+  .toggle { -webkit-appearance: none; appearance: none; width: 2.75rem; height: 1.5rem;
+    background: #cbd5e1; border-radius: 9999px; cursor: pointer; position: relative;
+    transition: background 0.2s; flex-shrink: 0; }
+  .toggle::before { content: ''; position: absolute; left: 2px; top: 2px; width: 1.25rem;
+    height: 1.25rem; background: white; border-radius: 50%;
+    transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  .toggle:checked { background: #1a559e; }
+  .toggle:checked::before { transform: translateX(1.25rem); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: white; padding: .75rem 1.5rem; border-radius: .75rem;
+    font-size: .875rem; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    z-index: 9999; animation: toastIn 0.3s ease; }
+  @keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(1rem); }
+    to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+  /* Selected invoice row */
+  tr.invoice-selected { background-color: rgba(26,85,158,0.06) !important; }
+</style>
+</head>
+<body class="bg-background-light font-display text-slate-900">
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ═══════════════════════════════════════ SIDEBAR ═══════════════════════════════════════ -->
+  <aside class="w-60 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20">
+    <div class="p-5 flex items-center gap-3 border-b border-slate-100">
+      <div class="bg-primary rounded-lg p-1.5 text-white shrink-0">
+        <span class="material-symbols-outlined" style="font-size:20px">apartment</span>
+      </div>
+      <div>
+        <h1 class="text-primary font-bold text-base leading-none">Daffodils</h1>
+        <p class="text-slate-400 text-[11px] mt-0.5">Hostel Management</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+      <a onclick="navigate('dashboard')" data-page="dashboard"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">dashboard</span>Dashboard
+      </a>
+      <a onclick="navigate('hostels')" data-page="hostels"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">home_work</span>Hostels
+      </a>
+      <a onclick="navigate('tenants')" data-page="tenants"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">group</span>Tenants
+      </a>
+      <a onclick="navigate('billing')" data-page="billing"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">receipt_long</span>Billing
+      </a>
+      <a onclick="navigate('laundry')" data-page="laundry"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">local_laundry_service</span>Laundry
+      </a>
+      <a onclick="navigate('reports')" data-page="reports"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">bar_chart</span>Reports
+      </a>
+      <div class="pt-3 mt-3 border-t border-slate-100">
+        <a onclick="navigate('portal')" data-page="portal"
+           class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+          <span class="material-symbols-outlined" style="font-size:20px">person_pin</span>Tenant Portal
+        </a>
+      </div>
+    </nav>
+
+    <div class="px-3 pb-2">
+      <a onclick="navigate('settings')" data-page="settings"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm">
+        <span class="material-symbols-outlined" style="font-size:20px">settings</span>Settings
+      </a>
+    </div>
+    <div class="p-3 border-t border-slate-100">
+      <div class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors">
+        <div class="h-9 w-9 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-sm shrink-0">RV</div>
+        <div class="overflow-hidden">
+          <p class="text-sm font-semibold truncate">Rajan Verma</p>
+          <p class="text-xs text-slate-400 truncate">Property Owner</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════════ MAIN ═══════════════════════════════════════ -->
+  <main class="flex-1 overflow-hidden">
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ DASHBOARD ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-dashboard" class="page active overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-8 py-4 sticky top-0 z-10 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Good morning, Rajan</h2>
+          <p class="text-slate-400 text-sm mt-0.5">Here's what's happening across your properties today.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px">search</span>
+            <input class="pl-9 pr-4 py-2 border border-slate-200 rounded-lg bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 w-44" placeholder="Search data..."/>
+          </div>
+          <button class="relative p-2 text-slate-500 hover:bg-slate-50 rounded-full transition-colors">
+            <span class="material-symbols-outlined">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-primary rounded-full"></span>
+          </button>
+          <div class="flex items-center gap-2 cursor-pointer">
+            <div class="h-9 w-9 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-sm">RV</div>
+            <div>
+              <p class="text-sm font-semibold leading-none">Rajan Verma</p>
+              <p class="text-xs text-slate-400">Property Owner</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-8 space-y-6">
+        <!-- Stat Cards -->
+        <div class="grid grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-3">
+              <div class="bg-blue-50 p-2 rounded-lg"><span class="material-symbols-outlined text-primary" style="font-size:22px">home_work</span></div>
+              <span class="text-[11px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">+0%</span>
+            </div>
+            <p class="text-slate-500 text-xs font-medium">Total Hostels</p>
+            <p class="text-3xl font-black text-slate-900 mt-1">3</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-3">
+              <div class="bg-emerald-50 p-2 rounded-lg"><span class="material-symbols-outlined text-emerald-600" style="font-size:22px">bed</span></div>
+              <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">85% full</span>
+            </div>
+            <p class="text-slate-500 text-xs font-medium">Occupied Beds</p>
+            <p class="text-3xl font-black text-slate-900 mt-1">87<span class="text-base text-slate-400 font-semibold">/102</span></p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-3">
+              <div class="bg-blue-50 p-2 rounded-lg"><span class="material-symbols-outlined text-primary" style="font-size:22px">payments</span></div>
+              <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">+12%</span>
+            </div>
+            <p class="text-slate-500 text-xs font-medium">Monthly Collection</p>
+            <p class="text-3xl font-black text-slate-900 mt-1">₹2,14,500</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-3">
+              <div class="bg-rose-50 p-2 rounded-lg"><span class="material-symbols-outlined text-rose-500" style="font-size:22px">warning</span></div>
+              <span class="text-[11px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full">-5%</span>
+            </div>
+            <p class="text-slate-500 text-xs font-medium">Pending Payments</p>
+            <p class="text-3xl font-black text-rose-600 mt-1">₹38,200</p>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-3 gap-5">
+          <!-- Bar Chart -->
+          <div class="col-span-2 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="font-bold text-slate-900">Monthly Collections</h3>
+              <select class="text-xs border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 text-slate-600 cursor-pointer">
+                <option>Last 6 months</option><option>Last 12 months</option>
+              </select>
+            </div>
+            <div class="flex items-end gap-3 h-32 border-b border-slate-100 pb-0">
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-semibold text-slate-400">₹1.6L</span>
+                <div class="w-full bg-primary/15 hover:bg-primary/30 rounded-t-md transition-colors cursor-pointer" style="height:60%"></div>
+                <span class="text-[10px] text-slate-400">JAN</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-semibold text-slate-400">₹1.8L</span>
+                <div class="w-full bg-primary/15 hover:bg-primary/30 rounded-t-md transition-colors cursor-pointer" style="height:72%"></div>
+                <span class="text-[10px] text-slate-400">FEB</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-semibold text-slate-400">₹1.5L</span>
+                <div class="w-full bg-primary/15 hover:bg-primary/30 rounded-t-md transition-colors cursor-pointer" style="height:55%"></div>
+                <span class="text-[10px] text-slate-400">MAR</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-semibold text-slate-400">₹1.9L</span>
+                <div class="w-full bg-primary/25 hover:bg-primary/40 rounded-t-md transition-colors cursor-pointer" style="height:80%"></div>
+                <span class="text-[10px] text-slate-400">APR</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-semibold text-slate-400">₹1.7L</span>
+                <div class="w-full bg-primary/15 hover:bg-primary/30 rounded-t-md transition-colors cursor-pointer" style="height:66%"></div>
+                <span class="text-[10px] text-slate-400">MAY</span>
+              </div>
+              <div class="flex flex-col items-center gap-1.5 flex-1">
+                <span class="text-[10px] font-bold text-primary">₹2.1L</span>
+                <div class="w-full bg-primary hover:bg-primary/80 rounded-t-md transition-colors cursor-pointer" style="height:90%"></div>
+                <span class="text-[10px] text-slate-600 font-bold">JUN</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Donut Chart -->
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-slate-900">Occupancy</h3>
+              <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Live Status</span>
+            </div>
+            <div class="flex justify-center mb-5 relative">
+              <svg width="108" height="108" viewBox="0 0 36 36" style="transform:rotate(-90deg)">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="3.5"/>
+                <circle cx="18" cy="18" r="14" fill="none" stroke="#1a559e" stroke-width="3.5"
+                  stroke-dasharray="79.2 100" stroke-linecap="round"/>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-xl font-black text-slate-900">85%</span>
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Total</span>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span><span class="text-xs text-slate-600">Hostel Alpha</span></div>
+                <span class="text-xs font-bold text-slate-900">90%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-300 inline-block"></span><span class="text-xs text-slate-600">Hostel Beta</span></div>
+                <span class="text-xs font-bold text-slate-900">82%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span><span class="text-xs text-slate-600">Hostel Gamma</span></div>
+                <span class="text-xs font-bold text-slate-900">78%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Payments -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900">Recent Payments</h3>
+            <a onclick="navigate('billing')" class="text-sm font-semibold text-primary hover:underline cursor-pointer">View All</a>
+          </div>
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tenant Name</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Hostel</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Room</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Amount</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-50">
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-3.5 font-semibold">Amit Sharma</td>
+                <td class="px-6 py-3.5 text-slate-500">Alpha Boys</td>
+                <td class="px-6 py-3.5 text-slate-500">204-B</td>
+                <td class="px-6 py-3.5 font-semibold">₹8,500</td>
+                <td class="px-6 py-3.5 text-slate-400">Oct 24, 2023</td>
+                <td class="px-6 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Paid</span></td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-3.5 font-semibold">Rohan Gupta</td>
+                <td class="px-6 py-3.5 text-slate-500">Beta Heights</td>
+                <td class="px-6 py-3.5 text-slate-500">101-A</td>
+                <td class="px-6 py-3.5 font-semibold text-rose-600">₹12,000</td>
+                <td class="px-6 py-3.5 text-slate-400">Oct 23, 2023</td>
+                <td class="px-6 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Overdue</span></td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-3.5 font-semibold">Priya Patel</td>
+                <td class="px-6 py-3.5 text-slate-500">Daffodils Ladies Hostel</td>
+                <td class="px-6 py-3.5 text-slate-500">305-C</td>
+                <td class="px-6 py-3.5 font-semibold">₹9,200</td>
+                <td class="px-6 py-3.5 text-slate-400">Oct 22, 2023</td>
+                <td class="px-6 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Paid</span></td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-3.5 font-semibold">Sanjay K.</td>
+                <td class="px-6 py-3.5 text-slate-500">Alpha Boys</td>
+                <td class="px-6 py-3.5 text-slate-500">412-D</td>
+                <td class="px-6 py-3.5 font-semibold">₹7,500</td>
+                <td class="px-6 py-3.5 text-slate-400">Oct 21, 2023</td>
+                <td class="px-6 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Paid</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ HOSTELS ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-hostels" class="page overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-8 py-5 sticky top-0 z-10 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Hostels</h2>
+          <p class="text-slate-400 text-sm mt-0.5">Manage your 3 hostel properties</p>
+        </div>
+        <button onclick="showToast('Add Hostel form coming soon!')" class="bg-primary text-white px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-primary/90 shadow-sm transition-colors">
+          <span class="material-symbols-outlined" style="font-size:18px">add</span>Add Hostel
+        </button>
+      </header>
+      <div class="p-8 grid grid-cols-3 gap-5">
+        <!-- Card 1 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <div class="h-2 bg-primary"></div>
+          <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div><h3 class="font-bold text-lg">Hostel Alpha</h3><p class="text-slate-400 text-sm">Boys Hostel · Sector 14</p></div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Occupancy</p>
+                <p class="text-xl font-black text-slate-900">90%</p>
+                <div class="mt-1.5 h-1.5 bg-slate-200 rounded-full"><div class="h-1.5 bg-primary rounded-full" style="width:90%"></div></div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Total Beds</p>
+                <p class="text-xl font-black text-slate-900">36<span class="text-sm text-slate-400 font-medium">/40</span></p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Monthly Rev</p>
+                <p class="text-lg font-bold text-slate-900">₹86,400</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Pending</p>
+                <p class="text-lg font-bold text-rose-600">₹8,500</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="showToast('Viewing Hostel Alpha details...')" class="flex-1 text-sm font-semibold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors">View Details</button>
+              <button onclick="showToast('Managing Hostel Alpha...')" class="flex-1 text-sm font-semibold text-white bg-primary rounded-lg py-2 hover:bg-primary/90 transition-colors">Manage</button>
+            </div>
+          </div>
+        </div>
+        <!-- Card 2 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <div class="h-2 bg-blue-400"></div>
+          <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div><h3 class="font-bold text-lg">Beta Heights</h3><p class="text-slate-400 text-sm">Mixed Hostel · Sector 7</p></div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Occupancy</p>
+                <p class="text-xl font-black text-slate-900">82%</p>
+                <div class="mt-1.5 h-1.5 bg-slate-200 rounded-full"><div class="h-1.5 bg-blue-400 rounded-full" style="width:82%"></div></div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Total Beds</p>
+                <p class="text-xl font-black text-slate-900">33<span class="text-sm text-slate-400 font-medium">/40</span></p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Monthly Rev</p>
+                <p class="text-lg font-bold text-slate-900">₹79,200</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Pending</p>
+                <p class="text-lg font-bold text-rose-600">₹21,000</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="showToast('Viewing Beta Heights details...')" class="flex-1 text-sm font-semibold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors">View Details</button>
+              <button onclick="showToast('Managing Beta Heights...')" class="flex-1 text-sm font-semibold text-white bg-primary rounded-lg py-2 hover:bg-primary/90 transition-colors">Manage</button>
+            </div>
+          </div>
+        </div>
+        <!-- Card 3 -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+          <div class="h-2 bg-purple-400"></div>
+          <div class="p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div><h3 class="font-bold text-lg">Daffodils Ladies Hostel</h3><p class="text-slate-400 text-sm">Ladies Hostel · Sector 21</p></div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-5">
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Occupancy</p>
+                <p class="text-xl font-black text-slate-900">78%</p>
+                <div class="mt-1.5 h-1.5 bg-slate-200 rounded-full"><div class="h-1.5 bg-purple-400 rounded-full" style="width:78%"></div></div>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Total Beds</p>
+                <p class="text-xl font-black text-slate-900">18<span class="text-sm text-slate-400 font-medium">/22</span></p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Monthly Rev</p>
+                <p class="text-lg font-bold text-slate-900">₹48,900</p>
+              </div>
+              <div class="bg-slate-50 rounded-lg p-3">
+                <p class="text-xs text-slate-400 mb-1">Pending</p>
+                <p class="text-lg font-bold text-rose-600">₹8,700</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="showToast('Viewing Daffodils Ladies Hostel details...')" class="flex-1 text-sm font-semibold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors">View Details</button>
+              <button onclick="showToast('Managing Daffodils Ladies Hostel...')" class="flex-1 text-sm font-semibold text-white bg-primary rounded-lg py-2 hover:bg-primary/90 transition-colors">Manage</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ TENANTS ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-tenants" class="page overflow-hidden relative">
+      <!-- Scrollable content column -->
+      <div class="flex flex-col h-full overflow-hidden">
+        <header class="bg-white border-b border-slate-200 px-8 py-5 shrink-0 flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Tenants</h2>
+            <p class="text-slate-400 text-sm mt-0.5">Showing 1 to 5 of 48 tenants</p>
+          </div>
+          <button onclick="showToast('Add Tenant form coming soon!')" class="bg-primary text-white px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-primary/90 shadow-sm transition-colors">
+            <span class="material-symbols-outlined" style="font-size:18px">person_add</span>Add Tenant
+          </button>
+        </header>
+        <!-- Filters -->
+        <div class="px-8 py-3 bg-white border-b border-slate-100 flex items-center gap-3 shrink-0">
+          <div class="relative flex-1 max-w-xs">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px">search</span>
+            <input class="pl-9 pr-4 py-2 border border-slate-200 rounded-lg bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 w-full" placeholder="Search by name, ID or mobile..."/>
+          </div>
+          <select class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 text-slate-600 cursor-pointer">
+            <option>All Hostels</option><option>Hostel Alpha</option><option>Beta Heights</option><option>Daffodils Ladies Hostel</option>
+          </select>
+          <select class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/30 text-slate-600 cursor-pointer">
+            <option>All Status</option><option>Active</option><option>Overdue</option>
+          </select>
+        </div>
+        <!-- Table -->
+        <div class="flex-1 overflow-y-auto">
+          <table class="w-full">
+            <thead class="bg-slate-50 sticky top-0 z-10">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tenant Name</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Hostel</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Floor</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Room</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Bed</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Rent/mo</th>
+                <th class="px-6 py-3 text-center text-xs font-bold text-slate-500 uppercase tracking-wider">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">JD</div>
+                    <div><p class="font-semibold text-sm">John Doe</p><p class="text-xs text-slate-400">ID: #T-90432</p></div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">Sunrise Elite</td>
+                <td class="px-6 py-4 text-sm text-slate-600">2nd</td>
+                <td class="px-6 py-4 text-sm text-slate-600">204</td>
+                <td class="px-6 py-4 text-sm font-medium">B1</td>
+                <td class="px-6 py-4 text-sm font-semibold">₹8,500</td>
+                <td class="px-6 py-4 text-center">
+                  <button onclick="openAssignBed('John Doe')" class="text-xs font-bold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors">Assign Bed</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold shrink-0">AS</div>
+                    <div><p class="font-semibold text-sm">Alice Smith</p><p class="text-xs text-slate-400">ID: #T-90433</p></div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">Sunrise Elite</td>
+                <td class="px-6 py-4 text-sm text-slate-600">1st</td>
+                <td class="px-6 py-4 text-sm text-slate-600">102</td>
+                <td class="px-6 py-4 text-sm font-medium">A2</td>
+                <td class="px-6 py-4 text-sm font-semibold">₹9,000</td>
+                <td class="px-6 py-4 text-center">
+                  <button onclick="openAssignBed('Alice Smith')" class="text-xs font-bold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors">Assign Bed</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">RB</div>
+                    <div><p class="font-semibold text-sm">Robert Brown</p><p class="text-xs text-slate-400">ID: #T-90435</p></div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">City Stay</td>
+                <td class="px-6 py-4 text-sm text-slate-600">3rd</td>
+                <td class="px-6 py-4 text-sm text-slate-600">310</td>
+                <td class="px-6 py-4 text-sm font-medium">B2</td>
+                <td class="px-6 py-4 text-sm font-semibold">₹7,500</td>
+                <td class="px-6 py-4 text-center">
+                  <button onclick="openAssignBed('Robert Brown')" class="text-xs font-bold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors">Assign Bed</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold shrink-0">EW</div>
+                    <div><p class="font-semibold text-sm">Emma Wilson</p><p class="text-xs text-slate-400">ID: #T-90438</p></div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">City Stay</td>
+                <td class="px-6 py-4 text-sm text-slate-600">G</td>
+                <td class="px-6 py-4 text-sm text-slate-600">005</td>
+                <td class="px-6 py-4 text-sm font-medium">A1</td>
+                <td class="px-6 py-4 text-sm font-semibold">₹8,000</td>
+                <td class="px-6 py-4 text-center">
+                  <button onclick="openAssignBed('Emma Wilson')" class="text-xs font-bold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors">Assign Bed</button>
+                </td>
+              </tr>
+              <tr class="hover:bg-primary/5 transition-colors">
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-xs font-bold shrink-0">AK</div>
+                    <div><p class="font-semibold text-sm">Amit Kumar</p><p class="text-xs text-slate-400">ID: #T-90440</p></div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-600">Hostel Alpha</td>
+                <td class="px-6 py-4 text-sm text-slate-600">2nd</td>
+                <td class="px-6 py-4 text-sm text-slate-600">201</td>
+                <td class="px-6 py-4 text-sm font-medium">A1</td>
+                <td class="px-6 py-4 text-sm font-semibold">₹8,500</td>
+                <td class="px-6 py-4 text-center">
+                  <button onclick="openAssignBed('Amit Kumar')" class="text-xs font-bold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors">Assign Bed</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-8 py-3 bg-white border-t border-slate-100 text-xs text-slate-400 shrink-0">Showing 1 to 5 of 48 tenants</div>
+      </div>
+
+      <!-- Assign Bed Overlay -->
+      <div id="assignBedOverlay" class="panel-overlay absolute inset-0 bg-black/30 z-20" onclick="closeAssignBed()"></div>
+      <!-- Assign Bed Slide Panel -->
+      <div id="assignBedPanel" class="slide-panel absolute right-0 top-0 h-full w-80 bg-white border-l border-slate-200 shadow-2xl z-30 flex flex-col">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="font-bold text-lg">Assign Bed</h3>
+            <p id="assignBedSubtitle" class="text-xs text-slate-400 mt-0.5">Updating tenant</p>
+          </div>
+          <button onclick="closeAssignBed()" class="p-1.5 hover:bg-slate-100 rounded-lg transition-colors">
+            <span class="material-symbols-outlined text-slate-500">close</span>
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Hostel</label>
+            <div class="relative">
+              <select class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 bg-white cursor-pointer">
+                <option>Sunrise Elite</option><option>Hostel Alpha</option><option>Beta Heights</option><option>Daffodils Ladies Hostel</option><option>City Stay</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" style="font-size:18px">expand_more</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Floor</label>
+            <div class="relative">
+              <select class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 bg-white cursor-pointer">
+                <option>2nd Floor</option><option>Ground Floor</option><option>1st Floor</option><option>3rd Floor</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" style="font-size:18px">expand_more</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Room</label>
+            <div class="relative">
+              <select class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 bg-white cursor-pointer">
+                <option>Room 204 (Double)</option><option>Room 101 (Single)</option><option>Room 301 (Triple)</option><option>Room 405 (Double)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" style="font-size:18px">expand_more</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Bed</label>
+            <div class="relative">
+              <select class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 bg-white cursor-pointer">
+                <option>Bed B1 (Window Side)</option><option>Bed A1 (Door Side)</option><option>Bed B2 (Middle)</option>
+              </select>
+              <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" style="font-size:18px">expand_more</span>
+            </div>
+          </div>
+          <div class="bg-blue-50 border border-blue-100 rounded-lg p-3.5 flex gap-2.5">
+            <span class="material-symbols-outlined text-primary shrink-0 mt-0.5" style="font-size:18px">info</span>
+            <p class="text-xs text-slate-600 leading-relaxed">Assigning a new bed will automatically update the monthly rent based on room type preferences.</p>
+          </div>
+        </div>
+        <div class="p-5 border-t border-slate-100 flex gap-3 shrink-0">
+          <button onclick="closeAssignBed()" class="flex-1 py-2.5 border border-slate-200 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancel</button>
+          <button onclick="confirmAssignment()" class="flex-1 py-2.5 bg-primary text-white rounded-lg text-sm font-bold hover:bg-primary/90 transition-colors">Confirm Assignment</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ BILLING ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-billing" class="page overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-8 py-5 sticky top-0 z-10 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Billing</h2>
+          <p class="text-slate-400 text-sm mt-0.5">Manage tenant payments and invoice generation</p>
+        </div>
+        <div class="flex gap-3">
+          <div class="relative">
+            <select class="appearance-none bg-slate-100 border-none rounded-lg px-4 py-2.5 pr-10 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none cursor-pointer">
+              <option>March 2026</option><option>February 2026</option><option>January 2026</option>
+            </select>
+            <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" style="font-size:18px">calendar_month</span>
+          </div>
+          <button onclick="showToast('Generating invoices for all tenants...')" class="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-primary/90 shadow-sm transition-colors">
+            <span class="material-symbols-outlined" style="font-size:18px">add_circle</span>Generate Invoices
+          </button>
+        </div>
+      </header>
+      <div class="p-8 space-y-6">
+        <!-- Summary -->
+        <div class="grid grid-cols-3 gap-5">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <p class="text-slate-500 text-sm font-medium">Total Invoiced</p>
+            <p class="text-2xl font-bold text-slate-900 mt-2">₹2,52,700</p>
+            <div class="mt-4 flex items-center gap-1 text-xs text-slate-400">
+              <span class="material-symbols-outlined" style="font-size:14px">trending_flat</span>No change from last month
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-500">
+            <p class="text-slate-500 text-sm font-medium">Collected</p>
+            <div class="flex items-end gap-2 mt-2">
+              <span class="text-2xl font-bold text-emerald-600">₹2,14,500</span>
+              <span class="text-xs font-semibold text-emerald-500 mb-1">85%</span>
+            </div>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-4"><div class="bg-emerald-500 h-1.5 rounded-full" style="width:85%"></div></div>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-rose-500">
+            <p class="text-slate-500 text-sm font-medium">Outstanding</p>
+            <div class="flex items-end gap-2 mt-2">
+              <span class="text-2xl font-bold text-rose-600">₹38,200</span>
+              <span class="text-xs font-semibold text-rose-500 mb-1">15%</span>
+            </div>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-4"><div class="bg-rose-500 h-1.5 rounded-full" style="width:15%"></div></div>
+          </div>
+        </div>
+
+        <!-- Invoice Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200">
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Tenant Name</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Hostel</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Rent</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Electricity</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Laundry</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Total Due</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Due Date</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
+                  <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100" id="billingTbody">
+                <tr class="hover:bg-primary/5 transition-colors cursor-pointer"
+                    onclick="selectInvoice(this,'Arjun Mehta','Greenwood Residency','402','INV-2026-03-042','12,000','1,200','500','13,700','March 01, 2026','Paid','10 Mar 2026')">
+                  <td class="px-6 py-4 font-semibold text-sm">Arjun Mehta</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">Greenwood Residency</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹12,000</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹1,200</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹500</td>
+                  <td class="px-6 py-4 text-sm text-right font-bold text-primary">₹13,700</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">10 Mar 2026</td>
+                  <td class="px-6 py-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Paid</span></td>
+                  <td class="px-6 py-4 text-center"><button onclick="event.stopPropagation();showToast('Payment link sent to Arjun Mehta!')" class="text-primary font-bold text-xs hover:underline">Send Link</button></td>
+                </tr>
+                <tr class="hover:bg-primary/5 transition-colors cursor-pointer"
+                    onclick="selectInvoice(this,'Rahul Singh','Blue Sky Hostel','204','INV-2026-03-039','10,000','800','300','11,100','March 01, 2026','Overdue','05 Mar 2026')">
+                  <td class="px-6 py-4 font-semibold text-sm">Rahul Singh</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">Blue Sky Hostel</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹10,000</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹800</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹300</td>
+                  <td class="px-6 py-4 text-sm text-right font-bold text-rose-600">₹11,100</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">05 Mar 2026</td>
+                  <td class="px-6 py-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Overdue</span></td>
+                  <td class="px-6 py-4 text-center"><button onclick="event.stopPropagation();showToast('Payment link sent to Rahul Singh!')" class="text-primary font-bold text-xs hover:underline">Send Link</button></td>
+                </tr>
+                <tr class="hover:bg-primary/5 transition-colors cursor-pointer"
+                    onclick="selectInvoice(this,'Sneha Kapoor','Greenwood Residency','305','INV-2026-03-044','12,000','1,100','500','13,600','March 01, 2026','Pending','12 Mar 2026')">
+                  <td class="px-6 py-4 font-semibold text-sm">Sneha Kapoor</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">Greenwood Residency</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹12,000</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹1,100</td>
+                  <td class="px-6 py-4 text-sm text-right text-slate-600">₹500</td>
+                  <td class="px-6 py-4 text-sm text-right font-bold text-amber-600">₹13,600</td>
+                  <td class="px-6 py-4 text-sm text-slate-500">12 Mar 2026</td>
+                  <td class="px-6 py-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">Pending</span></td>
+                  <td class="px-6 py-4 text-center"><button onclick="event.stopPropagation();showToast('Payment link sent to Sneha Kapoor!')" class="text-primary font-bold text-xs hover:underline">Send Link</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Invoice Detail Card -->
+        <div id="invoiceDetailCard" class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-2xl mx-auto overflow-hidden">
+          <div class="bg-primary/5 p-6 border-b border-slate-100 flex justify-between items-center">
+            <div>
+              <span class="text-primary text-xs font-black uppercase tracking-widest">Selected Invoice</span>
+              <h3 id="invNum" class="text-xl font-bold text-slate-900 mt-1">Invoice: INV-2026-03-042</h3>
+            </div>
+            <button onclick="showToast('Downloading PDF...')" class="flex items-center gap-2 bg-white border border-primary text-primary px-4 py-2 rounded-lg text-sm font-bold hover:bg-primary hover:text-white transition-all">
+              <span class="material-symbols-outlined" style="font-size:18px">download</span>Download PDF
+            </button>
+          </div>
+          <div class="p-8">
+            <div class="flex justify-between mb-8">
+              <div>
+                <p class="text-xs text-slate-400 font-bold uppercase">Billed To</p>
+                <p id="invTenant" class="text-slate-900 font-bold mt-1">Arjun Mehta</p>
+                <p id="invHostelRoom" class="text-slate-500 text-sm">Greenwood Residency, Room 402</p>
+                <p id="invEmail" class="text-slate-500 text-sm">tenant@example.com</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-400 font-bold uppercase">Issued On</p>
+                <p id="invIssued" class="text-slate-900 font-medium mt-1">March 01, 2026</p>
+                <p class="text-xs text-slate-400 font-bold uppercase mt-4">Status</p>
+                <p id="invStatus" class="text-emerald-600 font-bold">PAID</p>
+              </div>
+            </div>
+            <div class="space-y-4">
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">Monthly Rent</span>
+                <span id="invRent" class="font-semibold">₹12,000.00</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <div><span class="text-slate-600">Electricity Charges</span><p class="text-xs text-slate-400">Based on meter reading</p></div>
+                <span id="invElec" class="font-semibold">₹1,200.00</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-100">
+                <span class="text-slate-600">Laundry Service</span>
+                <span id="invLaundry" class="font-semibold">₹500.00</span>
+              </div>
+              <div class="flex justify-between py-4 bg-slate-50 px-4 rounded-lg">
+                <span class="font-bold text-slate-900">Grand Total</span>
+                <span id="invTotal" class="text-xl font-black text-primary">₹13,700.00</span>
+              </div>
+            </div>
+            <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+              <p class="text-xs text-slate-400">This is an electronically generated invoice. No signature required.</p>
+              <p class="text-xs text-slate-400 mt-1">Daffodils Hostel Management</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ LAUNDRY ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-laundry" class="page">
+      <!-- Laundry Header -->
+      <div class="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-4">
+          <h2 class="text-xl font-bold">Laundry Tracker</h2>
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" style="font-size:18px">search</span>
+            <input class="pl-9 pr-4 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm focus:ring-primary focus:border-primary focus:outline-none w-56" placeholder="Search tenant or room..."/>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="showToast('Filter panel coming soon!')" class="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">
+            <span class="material-symbols-outlined" style="font-size:18px">filter_list</span>Filter Hostel
+          </button>
+          <button onclick="showToast('New laundry request form coming soon!')" class="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold hover:bg-primary/90 transition-colors">
+            <span class="material-symbols-outlined" style="font-size:18px">add</span>New Request
+          </button>
+        </div>
+      </div>
+
+      <!-- Kanban Board -->
+      <div class="flex-1 overflow-x-auto overflow-y-hidden bg-background-light p-6">
+        <div class="flex gap-5 h-full" style="min-width:max-content">
+
+          <!-- Requested -->
+          <div class="w-64 flex flex-col h-full">
+            <div class="flex items-center gap-2 mb-3 px-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Requested</h3>
+              <span class="bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full text-xs font-bold">2</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Alex Doe</h4><span class="text-xs text-slate-400">2h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 101</div>
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">laundry</span>5 Items (Regular)</div>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Sarah Jenkins</h4><span class="text-xs text-slate-400">3h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 402</div>
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">laundry</span>12 Items (Delicate)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Picked Up -->
+          <div class="w-64 flex flex-col h-full">
+            <div class="flex items-center gap-2 mb-3 px-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Picked Up</h3>
+              <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs font-bold">1</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Sam Smith</h4><span class="text-xs text-slate-400">4h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 204</div>
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">laundry</span>3 Items (Heavy)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Washing -->
+          <div class="w-64 flex flex-col h-full">
+            <div class="flex items-center gap-2 mb-3 px-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Washing</h3>
+              <span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full text-xs font-bold">1</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Jordan Lee</h4><span class="text-xs text-slate-400">1h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 305</div>
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">laundry</span>8 Items (Mix)</div>
+                </div>
+                <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5"><div class="bg-purple-500 h-full rounded-full" style="width:66%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ready -->
+          <div class="w-64 flex flex-col h-full">
+            <div class="flex items-center gap-2 mb-3 px-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-500 inline-block"></span>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Ready</h3>
+              <span class="bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full text-xs font-bold">1</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+              <div class="bg-white p-4 rounded-xl border-2 border-primary shadow-lg cursor-pointer ring-4 ring-primary/10">
+                <div class="flex justify-between items-start mb-2">
+                  <h4 class="font-bold text-sm">Riley Wong</h4>
+                  <span class="text-xs text-teal-600 font-bold bg-teal-50 px-2 py-0.5 rounded">Ready</span>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 112</div>
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">laundry</span>2 Items (Express)</div>
+                </div>
+                <button onclick="showToast('Riley Wong\'s laundry marked as Delivered!')" class="mt-3 w-full flex items-center justify-center gap-1.5 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors">
+                  <span class="material-symbols-outlined" style="font-size:14px">check_circle</span>Mark as Delivered
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Delivered -->
+          <div class="w-64 flex flex-col h-full">
+            <div class="flex items-center gap-2 mb-3 px-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-slate-500">Delivered</h3>
+              <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">3</span>
+            </div>
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1 opacity-70">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Taylor V.</h4><span class="text-xs text-slate-400">10m ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 202</div>
+                  <div class="flex items-center gap-1 text-green-600 text-xs font-bold"><span class="material-symbols-outlined" style="font-size:14px">check</span>Delivered</div>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Morgan J.</h4><span class="text-xs text-slate-400">1h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 310</div>
+                  <div class="flex items-center gap-1 text-green-600 text-xs font-bold"><span class="material-symbols-outlined" style="font-size:14px">check</span>Delivered</div>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start mb-2"><h4 class="font-bold text-sm">Casey R.</h4><span class="text-xs text-slate-400">2h ago</span></div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center gap-2 text-slate-500 text-xs"><span class="material-symbols-outlined" style="font-size:14px">meeting_room</span>Room 115</div>
+                  <div class="flex items-center gap-1 text-green-600 text-xs font-bold"><span class="material-symbols-outlined" style="font-size:14px">check</span>Delivered</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Laundry Footer -->
+      <div class="h-14 border-t border-slate-200 bg-white px-6 flex items-center justify-between shrink-0">
+        <div class="flex gap-8">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Active</span>
+            <span class="text-sm font-bold text-slate-900">5 orders</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Delivered Today</span>
+            <span class="text-sm font-bold text-green-600">18 orders</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Avg Turnaround</span>
+            <span class="text-sm font-bold text-primary">4.2 hours</span>
+          </div>
+        </div>
+        <span class="text-xs text-slate-400 italic">Last updated: 2 mins ago</span>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ REPORTS ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-reports" class="page overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-8 py-5 sticky top-0 z-10 flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Reports</h2>
+          <p class="text-slate-400 text-sm mt-0.5">Analytics and performance overview</p>
+        </div>
+        <button onclick="showToast('Exporting report as CSV...')" class="flex items-center gap-2 border border-slate-200 rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
+          <span class="material-symbols-outlined" style="font-size:18px">download</span>Export Report
+        </button>
+      </header>
+      <div class="p-8 space-y-6">
+        <!-- Top KPIs -->
+        <div class="grid grid-cols-3 gap-5">
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-1 text-sm">Total Revenue (YTD)</h3>
+            <p class="text-3xl font-black text-primary">₹12,87,500</p>
+            <p class="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1">
+              <span class="material-symbols-outlined" style="font-size:14px">trending_up</span>+18% vs last year
+            </p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-1 text-sm">Avg Occupancy Rate</h3>
+            <p class="text-3xl font-black text-primary">83%</p>
+            <p class="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1">
+              <span class="material-symbols-outlined" style="font-size:14px">trending_up</span>+5% vs last year
+            </p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-1 text-sm">Collection Efficiency</h3>
+            <p class="text-3xl font-black text-primary">89%</p>
+            <p class="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1">
+              <span class="material-symbols-outlined" style="font-size:14px">trending_up</span>+3% vs last month
+            </p>
+          </div>
+        </div>
+
+        <!-- Revenue Bar Chart -->
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-bold text-slate-900">Revenue Trend (2023)</h3>
+            <select class="text-xs border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none text-slate-600 cursor-pointer">
+              <option>2023</option><option>2022</option>
+            </select>
+          </div>
+          <div class="flex items-end gap-2 h-40 border-b border-slate-100">
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹1.4L</span><div class="w-full bg-primary/10 hover:bg-primary/25 rounded-t-md transition-colors cursor-pointer" style="height:52%"></div><span class="text-[9px] text-slate-400">Jan</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹1.6L</span><div class="w-full bg-primary/10 hover:bg-primary/25 rounded-t-md transition-colors cursor-pointer" style="height:60%"></div><span class="text-[9px] text-slate-400">Feb</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹1.8L</span><div class="w-full bg-primary/20 hover:bg-primary/35 rounded-t-md transition-colors cursor-pointer" style="height:68%"></div><span class="text-[9px] text-slate-400">Mar</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹1.9L</span><div class="w-full bg-primary/20 hover:bg-primary/35 rounded-t-md transition-colors cursor-pointer" style="height:72%"></div><span class="text-[9px] text-slate-400">Apr</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹1.7L</span><div class="w-full bg-primary/15 hover:bg-primary/30 rounded-t-md transition-colors cursor-pointer" style="height:64%"></div><span class="text-[9px] text-slate-400">May</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹2.1L</span><div class="w-full bg-primary/30 hover:bg-primary/45 rounded-t-md transition-colors cursor-pointer" style="height:80%"></div><span class="text-[9px] text-slate-400">Jun</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹2.0L</span><div class="w-full bg-primary/25 hover:bg-primary/40 rounded-t-md transition-colors cursor-pointer" style="height:76%"></div><span class="text-[9px] text-slate-400">Jul</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹2.2L</span><div class="w-full bg-primary/35 hover:bg-primary/50 rounded-t-md transition-colors cursor-pointer" style="height:84%"></div><span class="text-[9px] text-slate-400">Aug</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] text-slate-400">₹2.1L</span><div class="w-full bg-primary/35 hover:bg-primary/50 rounded-t-md transition-colors cursor-pointer" style="height:80%"></div><span class="text-[9px] text-slate-400">Sep</span></div>
+            <div class="flex flex-col items-center gap-1 flex-1"><span class="text-[9px] font-bold text-primary">₹2.14L</span><div class="w-full bg-primary hover:bg-primary/80 rounded-t-md transition-colors cursor-pointer" style="height:82%"></div><span class="text-[9px] text-slate-600 font-bold">Oct</span></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-5">
+          <!-- Payment Status -->
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-5">Payment Status Breakdown</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Paid on time</span><span class="font-bold text-emerald-600">72%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-emerald-500 rounded-full transition-all" style="width:72%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Pending</span><span class="font-bold text-amber-600">13%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-amber-400 rounded-full transition-all" style="width:13%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Overdue</span><span class="font-bold text-rose-600">15%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-rose-500 rounded-full transition-all" style="width:15%"></div></div>
+              </div>
+            </div>
+          </div>
+          <!-- Occupancy by Hostel -->
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-bold text-slate-900 mb-5">Occupancy by Hostel</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Hostel Alpha</span><span class="font-bold text-primary">90%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-primary rounded-full" style="width:90%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Beta Heights</span><span class="font-bold text-primary">82%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-blue-400 rounded-full" style="width:82%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-600">Daffodils Ladies Hostel</span><span class="font-bold text-primary">78%</span></div>
+                <div class="h-2 bg-slate-100 rounded-full"><div class="h-2 bg-purple-400 rounded-full" style="width:78%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ TENANT PORTAL ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-portal" class="page overflow-y-auto bg-background-light">
+      <!-- Portal top bar (different from owner nav) -->
+      <div class="bg-white border-b border-slate-200 px-6 h-16 flex items-center justify-between sticky top-0 z-10">
+        <div class="flex items-center gap-2">
+          <div class="bg-primary text-white p-1.5 rounded-lg flex items-center justify-center">
+            <span class="material-symbols-outlined" style="font-size:20px">domain</span>
+          </div>
+          <h2 class="text-primary text-lg font-bold tracking-tight">TenantPortal</h2>
+          <span class="ml-2 text-xs text-slate-400 border border-slate-200 rounded-full px-2.5 py-0.5">Preview Mode</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <button class="p-2 text-slate-600 hover:bg-slate-100 rounded-full transition-colors relative">
+            <span class="material-symbols-outlined">notifications</span>
+            <span class="absolute top-2 right-2 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span></span>
+          </button>
+          <div class="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-sm">AM</div>
+        </div>
+      </div>
+
+      <main class="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
+        <!-- Welcome -->
+        <section>
+          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">Hi Arjun Mehta</h1>
+          <p class="text-slate-500 mt-1">Welcome back to your Room 402 dashboard.</p>
+        </section>
+
+        <!-- Current Invoice -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-6">
+            <div class="flex justify-between items-start mb-6">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-primary bg-primary/10 px-2 py-1 rounded">Current Invoice</span>
+                <h3 class="text-xl font-bold mt-2">October 2023 Bill</h3>
+              </div>
+              <div class="text-right">
+                <p class="text-sm text-slate-500">Total Due</p>
+                <p class="text-2xl font-black text-slate-900">₹7,100</p>
+              </div>
+            </div>
+            <div class="space-y-3 mb-6">
+              <div class="flex justify-between text-sm py-2 border-b border-slate-100">
+                <span class="text-slate-600">Monthly Rent</span><span class="font-medium">₹6,000</span>
+              </div>
+              <div class="flex justify-between text-sm py-2 border-b border-slate-100">
+                <span class="text-slate-600">Electricity</span><span class="font-medium">₹800</span>
+              </div>
+              <div class="flex justify-between text-sm py-2">
+                <span class="text-slate-600">Laundry Service</span><span class="font-medium">₹300</span>
+              </div>
+            </div>
+            <button onclick="showToast('Payment gateway coming soon!')" class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-3.5 rounded-lg flex items-center justify-center gap-2 transition-all">
+              <span class="material-symbols-outlined" style="font-size:20px">payments</span>Pay Now
+            </button>
+          </div>
+          <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center gap-2">
+            <span class="material-symbols-outlined text-amber-500" style="font-size:16px">info</span>
+            <p class="text-xs text-slate-500">Due by Oct 10, 2023. Late fee of ₹200 applies after.</p>
+          </div>
+        </section>
+
+        <!-- Laundry Status -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined">local_laundry_service</span>
+              </div>
+              <div>
+                <h3 class="font-bold">Laundry Status</h3>
+                <p class="text-sm text-slate-500">Order #8821 · 3.2kg</p>
+              </div>
+            </div>
+            <span class="text-sm font-medium text-primary">Washing active</span>
+          </div>
+          <div class="pt-1">
+            <div class="w-full bg-slate-100 rounded-full h-2 mb-4">
+              <div class="bg-primary h-2 rounded-full" style="width:40%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold uppercase tracking-tighter text-slate-400">
+              <div class="flex flex-col items-center text-primary"><span class="material-symbols-outlined mb-1" style="font-size:16px">check_circle</span>Received</div>
+              <div class="flex flex-col items-center text-primary"><span class="material-symbols-outlined mb-1" style="font-size:16px">sync</span>Washing</div>
+              <div class="flex flex-col items-center"><span class="material-symbols-outlined mb-1 opacity-25" style="font-size:16px">dry_cleaning</span>Drying</div>
+              <div class="flex flex-col items-center"><span class="material-symbols-outlined mb-1 opacity-25" style="font-size:16px">iron</span>Ironing</div>
+              <div class="flex flex-col items-center"><span class="material-symbols-outlined mb-1 opacity-25" style="font-size:16px">local_shipping</span>Ready</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recent Payments -->
+        <section class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold">Recent Payments</h3>
+            <a class="text-sm font-medium text-primary hover:underline cursor-pointer">View All</a>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl">
+              <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center"><span class="material-symbols-outlined">receipt_long</span></div>
+                <div><p class="font-semibold text-sm">September Rent</p><p class="text-xs text-slate-500">Sept 02, 2023</p></div>
+              </div>
+              <div class="text-right">
+                <p class="font-bold text-sm">₹6,950</p>
+                <span class="text-[10px] font-bold uppercase text-green-600 bg-green-50 px-1.5 py-0.5 rounded">Paid</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl">
+              <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center"><span class="material-symbols-outlined">receipt_long</span></div>
+                <div><p class="font-semibold text-sm">August Rent</p><p class="text-xs text-slate-500">Aug 05, 2023</p></div>
+              </div>
+              <div class="text-right">
+                <p class="font-bold text-sm">₹7,050</p>
+                <span class="text-[10px] font-bold uppercase text-green-600 bg-green-50 px-1.5 py-0.5 rounded">Paid</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Links -->
+        <section class="grid grid-cols-2 gap-4">
+          <button onclick="showToast('Support chat coming soon!')" class="flex flex-col items-center justify-center p-6 bg-primary/5 border border-primary/10 rounded-xl hover:bg-primary/10 transition-colors gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:28px">support_agent</span>
+            <span class="text-sm font-semibold">Support</span>
+          </button>
+          <button onclick="showToast('Maintenance request form coming soon!')" class="flex flex-col items-center justify-center p-6 bg-primary/5 border border-primary/10 rounded-xl hover:bg-primary/10 transition-colors gap-2">
+            <span class="material-symbols-outlined text-primary" style="font-size:28px">engineering</span>
+            <span class="text-sm font-semibold">Maintenance</span>
+          </button>
+        </section>
+      </main>
+    </div>
+
+    <!-- ▓▓▓▓▓▓▓▓▓▓▓ SETTINGS ▓▓▓▓▓▓▓▓▓▓▓ -->
+    <div id="page-settings" class="page overflow-y-auto">
+      <header class="bg-white border-b border-slate-200 px-8 py-5 sticky top-0 z-10">
+        <h2 class="text-2xl font-extrabold text-slate-900">Settings</h2>
+        <p class="text-slate-400 text-sm mt-0.5">Manage your account and property preferences</p>
+      </header>
+      <div class="p-8 max-w-3xl space-y-6">
+
+        <!-- Profile -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+          <div class="px-6 py-4 border-b border-slate-100"><h3 class="font-bold text-slate-900">Profile Information</h3></div>
+          <div class="p-6 space-y-5">
+            <div class="flex items-center gap-5">
+              <div class="h-16 w-16 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xl">RV</div>
+              <button onclick="showToast('Photo upload coming soon!')" class="text-sm font-semibold text-primary border border-primary/30 rounded-lg px-4 py-2 hover:bg-primary/5 transition-colors">Change Photo</button>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">Full Name</label>
+                <input class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" value="Rajan Verma"/>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">Email Address</label>
+                <input class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" value="rajan@hostelsaas.com"/>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">Phone Number</label>
+                <input class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" value="+91 98765 43210"/>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">Role</label>
+                <input class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm bg-slate-50 text-slate-400 cursor-not-allowed" value="Property Owner" readonly/>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="showToast('Profile saved successfully!')" class="bg-primary text-white px-6 py-2.5 rounded-lg text-sm font-bold hover:bg-primary/90 transition-colors">Save Changes</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+          <div class="px-6 py-4 border-b border-slate-100"><h3 class="font-bold text-slate-900">Notification Preferences</h3></div>
+          <div class="p-6 divide-y divide-slate-50">
+            <div class="flex items-center justify-between py-3">
+              <div><p class="text-sm font-semibold">Payment Reminders</p><p class="text-xs text-slate-400">Get notified when payments are due</p></div>
+              <input type="checkbox" class="toggle" checked/>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div><p class="text-sm font-semibold">New Tenant Alerts</p><p class="text-xs text-slate-400">Notify when a tenant checks in or out</p></div>
+              <input type="checkbox" class="toggle" checked/>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div><p class="text-sm font-semibold">Laundry Updates</p><p class="text-xs text-slate-400">Status updates for laundry orders</p></div>
+              <input type="checkbox" class="toggle"/>
+            </div>
+            <div class="flex items-center justify-between py-3">
+              <div><p class="text-sm font-semibold">Weekly Summary</p><p class="text-xs text-slate-400">Receive a weekly report digest</p></div>
+              <input type="checkbox" class="toggle" checked/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="bg-white rounded-xl border border-rose-200 shadow-sm">
+          <div class="px-6 py-4 border-b border-rose-100"><h3 class="font-bold text-rose-600">Danger Zone</h3></div>
+          <div class="p-6 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Delete Account</p>
+              <p class="text-xs text-slate-400">Permanently delete your account and all associated data</p>
+            </div>
+            <button onclick="showToast('Please contact support to delete your account.')" class="text-rose-600 border border-rose-200 rounded-lg px-4 py-2 text-sm font-bold hover:bg-rose-50 transition-colors">Delete Account</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // ─── Navigation ───────────────────────────────────────────────
+  function navigate(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active-nav'));
+    const target = document.getElementById('page-' + page);
+    if (target) target.classList.add('active');
+    const link = document.querySelector('[data-page="' + page + '"]');
+    if (link) link.classList.add('active-nav');
+  }
+
+  // ─── Assign Bed Panel ─────────────────────────────────────────
+  function openAssignBed(tenantName) {
+    document.getElementById('assignBedSubtitle').textContent = 'Updating tenant: ' + tenantName;
+    document.getElementById('assignBedPanel').classList.add('open');
+    document.getElementById('assignBedOverlay').classList.add('open');
+  }
+  function closeAssignBed() {
+    document.getElementById('assignBedPanel').classList.remove('open');
+    document.getElementById('assignBedOverlay').classList.remove('open');
+  }
+  function confirmAssignment() {
+    closeAssignBed();
+    showToast('Bed assignment confirmed successfully!');
+  }
+
+  // ─── Invoice Selection ────────────────────────────────────────
+  function selectInvoice(row, tenant, hostel, room, invNum, rent, elec, laundry, total, issued, status) {
+    document.querySelectorAll('#billingTbody tr').forEach(r => r.classList.remove('invoice-selected'));
+    row.classList.add('invoice-selected');
+    document.getElementById('invNum').textContent = 'Invoice: ' + invNum;
+    document.getElementById('invTenant').textContent = tenant;
+    document.getElementById('invHostelRoom').textContent = hostel + ', Room ' + room;
+    document.getElementById('invIssued').textContent = issued;
+    document.getElementById('invRent').textContent = '₹' + rent + '.00';
+    document.getElementById('invElec').textContent = '₹' + elec + '.00';
+    document.getElementById('invLaundry').textContent = '₹' + laundry + '.00';
+    document.getElementById('invTotal').textContent = '₹' + total + '.00';
+    const s = document.getElementById('invStatus');
+    s.textContent = status.toUpperCase();
+    s.className = status === 'Paid' ? 'text-emerald-600 font-bold'
+                : status === 'Overdue' ? 'text-rose-600 font-bold'
+                : 'text-amber-500 font-bold';
+    document.getElementById('invoiceDetailCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ─── Toast ────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => {
+      t.style.opacity = '0';
+      t.style.transition = 'opacity 0.3s';
+      setTimeout(() => t.remove(), 300);
+    }, 2500);
+  }
+
+  // ─── Init ─────────────────────────────────────────────────────
+  navigate('dashboard');
+</script>
+</body>
+</html>
